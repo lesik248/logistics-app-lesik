@@ -1,9 +1,11 @@
 from dataclasses import dataclass
 from logistics_app_lesik.domain.enums import VehicleType
+from logistics_app_lesik.forecasting.service import ModelProvider
 
 
 class LocalModelAdapter(ModelProvider):
-    
+    pass
+
 @dataclass(frozen=True)
 class LocalModel:
     version: str = "local-v1"

@@ -1,4 +1,8 @@
 from enum import StrEnum
+from functools import lru_cache
+import os
+from pathlib import Path
+
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -52,3 +56,9 @@ class Config(BaseSettings):
                 "external_model_url is required when primary_provider is external"
             )
         return self
+
+
+@lru_cache
+def get_config() -> Config:
+    env_file = os.getenv("ENV_FILE", ".env")
+    return Config(_env_file=Path(env_file))
