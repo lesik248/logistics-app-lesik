@@ -2,16 +2,11 @@ import asyncio
 import os
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-from enum import StrEnum
+from logistics_app_lesik.domain.enums import VehicleType
 
 app = FastAPI(title="External ETA Mock")
 
 MODEL_VERSION = os.getenv("MOCK_MODEL_VERSION", "external-v1")
-
-class VehicleType(StrEnum):
-    TRUCK = "truck"
-    VAN = "van"
-    CAR = "car"
     
 VEHICLE_FACTORS: dict[VehicleType, float] = {
     VehicleType.TRUCK: 1.12,
