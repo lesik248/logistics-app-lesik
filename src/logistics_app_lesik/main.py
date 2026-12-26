@@ -23,8 +23,12 @@ def create_lifespan(config: Config):
         http_client = httpx.AsyncClient()
 
         local_model = LocalModel(version=config.local_model_version)
-        cache_store = RedisForecastCache(redis_client, ttl_sec=300)
-        session_store = RedisSessionStore(redis_client, ttl_sec=1800, limit=10)
+        cache_store = RedisForecastCache(redis_client, ttl_sec=config.cache_ttl_sec)
+        session_store = RedisSessionStore(
+            redis_client, 
+            ttl_sec=config.session_ttl_sec, 
+            limit=config.session_history_limit
+        )
 
         forecast_service = build_forecast_service(
             settings=settings,
