@@ -6,6 +6,8 @@ from pathlib import Path
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from logistics_app_lesik.domain.enums import ProviderType
+
 
 class Environment(StrEnum):
     LOCAL = "local"
@@ -18,11 +20,6 @@ class LogLevel(StrEnum):
     INFO = "INFO"
     WARNING = "WARNING"
     ERROR = "ERROR"
-
-
-class ProviderType(StrEnum):
-    EXTERNAL = "external"
-    LOCAL = "local"
 
 
 class Config(BaseSettings):
@@ -42,11 +39,9 @@ class Config(BaseSettings):
     session_history_limit: int = Field(default=10, gt=0)
 
     primary_provider: ProviderType = ProviderType.EXTERNAL
-    fallback_enabled: bool = True
     local_model_version: str = "local-v1"
 
     external_model_url: str | None = None
-    external_model_timeout_sec: float = Field(default=2.0, gt=0)
     external_model_version: str = "external-v1"
 
     @model_validator(mode="after")

@@ -96,6 +96,3 @@ class ForecastService:
             },
         )
         return replace(result, cache_hit=False, fallback_used=False)
-
-
-        

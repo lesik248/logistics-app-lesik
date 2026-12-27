@@ -19,3 +19,4 @@ class ForecastResult:
     model_version: str
     cache_hit: bool = False
     fallback_used: bool = False
+    fallback_reason: str | None = None
