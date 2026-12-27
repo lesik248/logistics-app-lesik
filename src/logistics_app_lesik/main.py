@@ -31,9 +31,8 @@ def create_lifespan(config: Config):
         )
 
         forecast_service = build_forecast_service(
-            settings=settings,
+            settings=config,
             http_client=http_client,
-            local_model=local_model,
             cache_store=cache_store,
         )
         facade = SessionForecastFacade(
@@ -41,7 +40,7 @@ def create_lifespan(config: Config):
             forecast_service=forecast_service,
         )
 
-        app.state.settings = settings
+        app.state.config = config
         app.state.redis = redis_client
         app.state.http_client = http_client
         app.state.session_facade = facade

@@ -1,26 +1,30 @@
+# storage/redis_cache.py
+from datetime import timezone
 import hashlib
 import json
-from typing import Any
-
+from typing import Any, Protocol
 import redis.asyncio as redis
+from logistics_app_lesik.domain.models import ForecastInput
+
+
+class ForecastCache(Protocol):
+    async def get(self, key: str) -> dict[str, Any] | None: ...
+    async def set(self, key: str, value: dict[str, Any], *, ttl_sec: int | None = None) -> None: ...
 
 
 def build_eta_cache_key(
     *,
     provider: str,
     model_version: str,
-    route_id: str,
-    distance_km: float,
-    base_duration_min: float,
-    departure_at_iso: str,
-    vehicle_type: str,
+    payload: ForecastInput,
 ) -> str:
+    departure_utc = payload.departure_at.astimezone(timezone.utc).isoformat()
     canonical = {
-        "route_id": route_id,
-        "distance_km": round(distance_km, 3),
-        "base_duration_min": round(base_duration_min, 3),
-        "departure_at": departure_at_iso,
-        "vehicle_type": str(vehicle_type),
+        "route_id": payload.route_id.strip(),
+        "distance_km": round(payload.distance_km, 3),
+        "base_duration_min": round(payload.base_duration_min, 3),
+        "departure_at": departure_utc,
+        "vehicle_type": payload.vehicle_type.strip(),
     }
     digest = hashlib.sha256(
         json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
