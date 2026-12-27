@@ -1,9 +1,11 @@
 from dataclasses import asdict
-from datetime import timezone
+from datetime import datetime, timezone
 import logging
 from time import perf_counter
+from typing import Any
 from uuid import uuid4
 
+from logistics_app_lesik.domain.enums import ProviderType
 from logistics_app_lesik.domain.interfaces import SessionStore
 from logistics_app_lesik.domain.models import ForecastInput, ForecastResult
 from logistics_app_lesik.forecasting.service import ForecastService
@@ -21,6 +23,34 @@ class SessionNotFoundError(FacadeError):
     def __init__(self, session_id: str) -> None:
         super().__init__(f"Session not found: {session_id}")
         self.session_id = session_id
+
+
+def _parse_provider(raw_provider: Any) -> ProviderType | str:
+    if isinstance(raw_provider, ProviderType):
+        return raw_provider
+    try:
+        return ProviderType(raw_provider)
+    except ValueError:
+        return str(raw_provider)
+
+
+def forecast_result_from_record(record: dict[str, Any]) -> ForecastResult:
+    data = record.get("result", record)
+    raw_arrival = data["arrival_at"]
+    arrival_at = (
+        raw_arrival
+        if isinstance(raw_arrival, datetime)
+        else datetime.fromisoformat(raw_arrival)
+    )
+    return ForecastResult(
+        duration_min=data["duration_min"],
+        arrival_at=arrival_at,
+        provider=_parse_provider(data["provider"]),
+        model_version=str(data["model_version"]),
+        cache_hit=bool(data.get("cache_hit", False)),
+        fallback_used=bool(data.get("fallback_used", False)),
+        fallback_reason=data.get("fallback_reason"),
+    )
 
 
 class SessionFacade:
@@ -41,7 +71,6 @@ class SessionFacade:
         self,
         session_id: str,
         payload: ForecastInput,
-        request_id: str | None = None,
     ) -> ForecastResult:
         if not await self.session_store.exists(session_id):
             raise SessionNotFoundError(session_id)
@@ -51,7 +80,6 @@ class SessionFacade:
         elapsed_ms = round((perf_counter() - started) * 1000, 2)
 
         record = {
-            "request_id": request_id,
             "input": {
                 "route_id": payload.route_id,
                 "distance_km": payload.distance_km,
@@ -74,7 +102,6 @@ class SessionFacade:
             "session_prediction_completed",
             extra={
                 "session_id": session_id,
-                "request_id": request_id,
                 "route_id": payload.route_id,
                 "provider": str(result.provider),
                 "model_version": result.model_version,
@@ -86,11 +113,11 @@ class SessionFacade:
         )
         return result
 
-    async def get_history(self, session_id: str) -> list[dict]:
+    async def get_history(self, session_id: str) -> list[ForecastResult]:
         history = await self.session_store.get_history(session_id)
         if history is None:
             raise SessionNotFoundError(session_id)
-        return history
+        return [forecast_result_from_record(item) for item in history]
 
     async def delete_session(self, session_id: str) -> None:
         deleted = await self.session_store.delete(session_id)
