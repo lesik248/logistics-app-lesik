@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 import httpx
 import redis.asyncio as redis
+import logging
 
 from logistics_app_lesik.forecasting.factory import ForecastServiceFactory 
 
@@ -59,5 +60,11 @@ def create_lifespan(config: Config):
 
 
 cfg = get_config()
+
+logging.basicConfig(
+    level=cfg.logging_level.value,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+
 app = FastAPI(title="Logistics API", lifespan=create_lifespan(cfg))
 app.include_router(v1_sessions)
