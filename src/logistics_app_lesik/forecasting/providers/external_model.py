@@ -26,11 +26,7 @@ class ExternalModelAdapter(ModelProvider):
             case _:
                 url = f"{self._base_url.rstrip("/")}/v1/eta"
                 body = {
-                    "route_id": payload.route_id,
                     "distance_m": payload.distance_km * 1000.0,
-                    "base_duration_min": payload.base_duration_min,
-                    "departure_at": payload.departure_at.isoformat(),
-                    "vehicle_type": payload.vehicle_type,
                 }
                 
 

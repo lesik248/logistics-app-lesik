@@ -17,13 +17,13 @@ class LocalModel:
                 self,
                 "adjustments_min",
                 {
-                    VehicleType.TRUCK: 15,
-                    VehicleType.VAN: 5,
-                    VehicleType.CAR: 0,
+                    VehicleType.TRUCK: 1.24,
+                    VehicleType.VAN: 1.08,
+                    VehicleType.CAR: 1.1,
                 },
             )
 
-    def predict_delta_min(self, *, vehicle_type: VehicleType, distance_km: int) -> int:
+    def predict_eta_factor(self, *, vehicle_type: VehicleType, distance_km: int) -> int:
         if distance_km <= 0:
             raise ValueError("distance_km must be positive")
         assert self.adjustments_min is not None
@@ -41,12 +41,12 @@ class LocalModelAdapter(ModelProvider):
         if payload.departure_at.tzinfo is None or payload.departure_at.utcoffset() is None:
             raise ValueError("departure_at must be timezone-aware")
 
-        delta_min = self._model.predict_delta_min(
+        factor_min = self._model.predict_eta_factor(
             vehicle_type=payload.vehicle_type,
             distance_km=payload.distance_km,
         )
 
-        duration_min = payload.base_duration_min + delta_min
+        duration_min = round(payload.base_duration_min * factor_min)
         if duration_min <= 0:
             raise ValueError("duration_min must be positive")
 

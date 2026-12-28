@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
@@ -10,12 +11,16 @@ from logistics_app_lesik.facades.session_forecast import SessionFacade, SessionN
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
 
+class CreateSessionResponse(BaseModel):
+    session_id: str
+
+
 class SessionRequestModel(BaseModel):
-    route_id: str = Field(min_length=1)
-    distance_km: int = Field(gt=0)
-    base_duration_min: int = Field(gt=0)
-    departure_at: datetime
-    vehicle_type: VehicleType
+    route_id: str = Field(examples=["WAW-POZ"], min_length=1)
+    distance_km: int = Field(examples=[310], gt=0)
+    base_duration_min: int = Field(examples=[195], gt=0)
+    departure_at: datetime = Field(examples=["2026-12-28T08:00:00+01:00"])
+    vehicle_type: VehicleType = Field(examples=["truck"])
 
     def to_forecast_input(self) -> ForecastInput:
         if self.departure_at.tzinfo is None or self.departure_at.utcoffset() is None:
@@ -55,13 +60,18 @@ class SessionResponseModel(BaseModel):
             fallback_reason=result.fallback_reason,
         )
         
-    
+
+@router.get("/health")
+async def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_session(
     facade: SessionFacade = Depends(get_session_facade),
-) -> dict[str, str]:
+) -> CreateSessionResponse:
     session_id = await facade.create_session()
-    return {"session_id": session_id}
+    return CreateSessionResponse(session_id=session_id)
 
 @router.post(path='/{session_id}/predictions')
 async def get_prediction(
@@ -75,7 +85,8 @@ async def get_prediction(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     
     try:
-        result = await facade.predict_for_session(session_id, forecast_input)
+        request_id = str(uuid4())
+        result = await facade.predict_for_session(session_id, forecast_input, request_id)
     except SessionNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

@@ -71,6 +71,7 @@ class SessionFacade:
         self,
         session_id: str,
         payload: ForecastInput,
+        request_id: str
     ) -> ForecastResult:
         if not await self.session_store.exists(session_id):
             raise SessionNotFoundError(session_id)
@@ -81,6 +82,7 @@ class SessionFacade:
 
         record = {
             "input": {
+                "request_id": request_id,
                 "route_id": payload.route_id,
                 "distance_km": payload.distance_km,
                 "base_duration_min": payload.base_duration_min,
@@ -101,6 +103,7 @@ class SessionFacade:
         logger.info(
             "session_prediction_completed",
             extra={
+                "request_id": request_id,
                 "session_id": session_id,
                 "route_id": payload.route_id,
                 "provider": str(result.provider),
