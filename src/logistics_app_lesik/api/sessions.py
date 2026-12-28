@@ -69,6 +69,11 @@ class SessionResponseModel(BaseModel):
         )
         
 
+class SessionHistoryResponse(BaseModel):
+    input: dict
+    result: SessionResponseModel
+    
+
 @router.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -107,13 +112,22 @@ async def get_prediction(
 async def get_history(
     session_id: str, 
     facade: SessionFacade = Depends(get_session_facade)
-) -> list[SessionResponseModel]:
+) -> list[SessionHistoryResponse]:
     try:
         history = await facade.get_history(session_id)
     except SessionNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    
+    response = []
+    for item in history:
+        response.append(
+            SessionHistoryResponse(
+                input=item.input,
+                result=SessionResponseModel.from_forecast_result(item.result)
+            )
+        )
 
-    return [SessionResponseModel.from_forecast_result(item) for item in history]
+    return response
 
 @router.delete(path='/{session_id}')
 async def delete_session(
