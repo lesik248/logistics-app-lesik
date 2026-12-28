@@ -18,6 +18,13 @@ class ProviderError(Exception):
         self.__cause__ = cause
 
 
+class ProviderRequestError(Exception):
+    def __init__(self, reason: str, *, cause: Exception | None = None) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.__cause__ = cause
+
+
 class ModelProvider(Protocol):
     provider_name: str
     model_version: str

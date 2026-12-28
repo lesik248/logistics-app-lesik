@@ -22,9 +22,10 @@ def create_lifespan(config: Config):
             encoding="utf-8",
             decode_responses=True,
         )
-        http_client = httpx.AsyncClient()
+        http_client = httpx.AsyncClient(
+            timeout=config.external_model_timeout_sec
+        )
 
-        local_model = LocalModel(version=config.local_model_version)
         cache_store = RedisForecastCache(redis_client, ttl_sec=config.cache_ttl_sec)
         session_store = RedisSessionStore(
             redis_client, 
