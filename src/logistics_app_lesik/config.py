@@ -43,6 +43,7 @@ class Config(BaseSettings):
 
     external_model_url: str | None = None
     external_model_version: str = "external-v1"
+    external_model_timeout_sec: float = Field(default=2.0, gt=0)
 
     @model_validator(mode="after")
     def validate_provider_settings(self) -> "Config":

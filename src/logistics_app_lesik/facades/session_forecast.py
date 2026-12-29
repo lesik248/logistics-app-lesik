@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from logistics_app_lesik.domain.enums import ProviderType
 from logistics_app_lesik.domain.interfaces import SessionStore
-from logistics_app_lesik.domain.models import ForecastInput, ForecastResult
+from logistics_app_lesik.domain.models import ForecastInput, ForecastResult, SessionHistoryPiece
 from logistics_app_lesik.forecasting.service import ForecastService
 
 logger = logging.getLogger(__name__)
@@ -34,7 +34,7 @@ def _parse_provider(raw_provider: Any) -> ProviderType | str:
         return str(raw_provider)
 
 
-def forecast_result_from_record(record: dict[str, Any]) -> ForecastResult:
+def history_piece_from_record(record: dict[str, Any]) -> SessionHistoryPiece:
     data = record.get("result", record)
     raw_arrival = data["arrival_at"]
     arrival_at = (
@@ -42,7 +42,8 @@ def forecast_result_from_record(record: dict[str, Any]) -> ForecastResult:
         if isinstance(raw_arrival, datetime)
         else datetime.fromisoformat(raw_arrival)
     )
-    return ForecastResult(
+    input = record.get("input", record)
+    result = ForecastResult(
         duration_min=data["duration_min"],
         arrival_at=arrival_at,
         provider=_parse_provider(data["provider"]),
@@ -51,6 +52,10 @@ def forecast_result_from_record(record: dict[str, Any]) -> ForecastResult:
         fallback_used=bool(data.get("fallback_used", False)),
         fallback_reason=data.get("fallback_reason"),
     )
+    return SessionHistoryPiece(
+        result=result, 
+        input=input
+        )
 
 
 class SessionFacade:
@@ -116,11 +121,11 @@ class SessionFacade:
         )
         return result
 
-    async def get_history(self, session_id: str) -> list[ForecastResult]:
+    async def get_history(self, session_id: str) -> list[SessionHistoryPiece]:
         history = await self.session_store.get_history(session_id)
         if history is None:
             raise SessionNotFoundError(session_id)
-        return [forecast_result_from_record(item) for item in history]
+        return [history_piece_from_record(item) for item in history]
 
     async def delete_session(self, session_id: str) -> None:
         deleted = await self.session_store.delete(session_id)

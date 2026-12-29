@@ -38,8 +38,6 @@ class LocalModelAdapter(ModelProvider):
         self.model_version = model.version
 
     async def predict(self, payload: ForecastInput) -> ForecastResult:
-        if payload.departure_at.tzinfo is None or payload.departure_at.utcoffset() is None:
-            raise ValueError("departure_at must be timezone-aware")
 
         factor_min = self._model.predict_eta_factor(
             vehicle_type=payload.vehicle_type,

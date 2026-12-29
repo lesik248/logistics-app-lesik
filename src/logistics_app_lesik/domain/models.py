@@ -20,3 +20,8 @@ class ForecastResult:
     cache_hit: bool = False
     fallback_used: bool = False
     fallback_reason: str | None = None
+    
+@dataclass(frozen=True)
+class SessionHistoryPiece:
+    input: dict
+    result: ForecastResult

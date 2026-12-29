@@ -1,12 +1,13 @@
 from datetime import datetime
 from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from logistics_app_lesik.api.dependencies import get_session_facade
 from logistics_app_lesik.domain.enums import VehicleType
 from logistics_app_lesik.domain.models import ForecastInput, ForecastResult
 from logistics_app_lesik.facades.session_forecast import SessionFacade, SessionNotFoundError
+from logistics_app_lesik.forecasting.service import ProviderRequestError
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
@@ -21,6 +22,13 @@ class SessionRequestModel(BaseModel):
     base_duration_min: int = Field(examples=[195], gt=0)
     departure_at: datetime = Field(examples=["2026-12-28T08:00:00+01:00"])
     vehicle_type: VehicleType = Field(examples=["truck"])
+
+    @field_validator("route_id")
+    @classmethod
+    def route_id_must_not_be_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("route_id must not be empty")
+        return value
 
     def to_forecast_input(self) -> ForecastInput:
         if self.departure_at.tzinfo is None or self.departure_at.utcoffset() is None:
@@ -61,6 +69,11 @@ class SessionResponseModel(BaseModel):
         )
         
 
+class SessionHistoryResponse(BaseModel):
+    input: dict
+    result: SessionResponseModel
+    
+
 @router.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -89,6 +102,8 @@ async def get_prediction(
         result = await facade.predict_for_session(session_id, forecast_input, request_id)
     except SessionNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ProviderRequestError as exc:
+        raise HTTPException(status_code=502, detail=exc.reason) from exc
 
     return SessionResponseModel.from_forecast_result(result)
     
@@ -97,13 +112,22 @@ async def get_prediction(
 async def get_history(
     session_id: str, 
     facade: SessionFacade = Depends(get_session_facade)
-) -> list[SessionResponseModel]:
+) -> list[SessionHistoryResponse]:
     try:
         history = await facade.get_history(session_id)
     except SessionNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    
+    response = []
+    for item in history:
+        response.append(
+            SessionHistoryResponse(
+                input=item.input,
+                result=SessionResponseModel.from_forecast_result(item.result)
+            )
+        )
 
-    return [SessionResponseModel.from_forecast_result(item) for item in history]
+    return response
 
 @router.delete(path='/{session_id}')
 async def delete_session(
