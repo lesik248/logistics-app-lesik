@@ -1,0 +1,87 @@
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  external-model:
+    build: .
+    command:
+      - uv
+      - run
+      - --no-sync
+      - uvicorn
+      - services.external_model_mock.app:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8001"
+    restart: unless-stopped
+    environment:
+      MOCK_MODEL_VERSION: external-v1
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    command:
+      - uv
+      - run
+      - --no-sync
+      - uvicorn
+      - logistics_app_lesik.main:app
+      - --app-dir
+      - src
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: local
+      LOGGING_LEVEL: INFO
+      LOGGING_FORMAT: json
+      REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SEC: 300
+      SESSION_TTL_SEC: 1800
+      SESSION_HISTORY_LIMIT: 10
+      PRIMARY_PROVIDER: external
+      LOCAL_MODEL_VERSION: local-v1
+      EXTERNAL_MODEL_URL: http://external-model:8001
+      EXTERNAL_MODEL_VERSION: external-v1
+    depends_on:
+      redis:
+        condition: service_healthy
+      external-model:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  redis-data:
