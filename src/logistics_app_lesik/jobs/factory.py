@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from typing import Protocol
-from collections.abc import Callable, Sequence
+from typing import Any, Protocol
+from collections.abc import Callable, Sequence, Awaitable
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from logistics_app_lesik.config import Config
 from logistics_app_lesik.forecasting.service import ForecastService
 from logistics_app_lesik.jobs.jobs_facade import JobsFacade
-from logistics_app_lesik.jobs.interfaces import ChunkConsumer, MessagePublisher
 from logistics_app_lesik.jobs.models import (
     ChunkMessage,
     ExistingJob,
@@ -83,7 +82,23 @@ class RowResultsRepository(Protocol):
         """Итоги строк в исходном порядке строк."""
         ...
         
-        
+
+class MessagePublisher(Protocol):
+    """Публикация сообщений в брокер."""
+
+    async def publish_chunk(self, payload: dict[str, Any]) -> None: ...
+
+    async def publish_dead_letter(self, payload: dict[str, Any]) -> None: ...
+
+
+class ChunkConsumer(Protocol):
+    """Потребление порций; запускается отдельным процессом воркера."""
+
+    async def consume(self, handler: Callable[[dict[str, Any]], Awaitable[None]]) -> None:
+        """Работает бесконечно, передаёт тело сообщения обработчику и подтверждает его."""
+        ...
+
+
 class JobsFactory:
     """Сборка компонентов заданий по конфигурации.
 
