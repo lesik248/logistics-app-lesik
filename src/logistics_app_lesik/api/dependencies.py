@@ -1,6 +1,6 @@
 from fastapi import Request
 from logistics_app_lesik.facades.session_forecast import SessionFacade
-from logistics_app_lesik.jobs.jobs_facade import JobsFacade
+from logistics_app_lesik.facades.jobs_facade import JobsFacade
 
 
 def get_session_facade(request: Request) -> SessionFacade:

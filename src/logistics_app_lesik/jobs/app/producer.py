@@ -6,16 +6,16 @@ import logging
 from collections.abc import Sequence
 from uuid import uuid4
 
-from logistics_app_lesik.jobs.exceptions import (
+from logistics_app_lesik.domain.job_exceptions import (
     IdempotencyKeyTakenError,
     JobConflictError,
 )
-from logistics_app_lesik.jobs.factory import (
+from logistics_app_lesik.jobs.interfaces import (
     JobParser,
     JobRepository,
     MessagePublisher,
 )
-from logistics_app_lesik.jobs.models import ChunkMessage, ExistingJob, JobStatus, RawJobRow
+from logistics_app_lesik.domain.job_models import ChunkMessage, ExistingJob, JobStatus, RawJobRow
 
 logger = logging.getLogger(__name__)
 

@@ -1,25 +1,21 @@
 from __future__ import annotations
 
-from enum import StrEnum
 from typing import Annotated, Protocol
-from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel, Field
 
 from logistics_app_lesik.api.dependencies import get_jobs_service
+from logistics_app_lesik.domain.job_exceptions import (
+    InvalidCsvError,
+    JobConflictError,
+    JobNotFoundError,
+)
+from logistics_app_lesik.domain.job_models import JobSnapshot, JobStatus
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 MAX_CSV_BYTES = 10 * 1024 * 1024
-
-
-class JobStatus(StrEnum):
-    QUEUED = "QUEUED"
-    RUNNING = "RUNNING"
-    COMPLETED = "COMPLETED"
-    PARTIAL = "PARTIAL"
-    FAILED = "FAILED"
 
 
 class JobAcceptedResponse(BaseModel):
@@ -35,26 +31,6 @@ class JobStatusResponse(BaseModel):
     failed_rows: int = Field(ge=0)
 
 
-class JobConflictError(Exception):
-    """Например: тот же Idempotency-Key с другим CSV, либо запрос результата до завершения."""
-
-    def __init__(self, detail: str) -> None:
-        super().__init__(detail)
-        self.detail = detail
-
-
-class JobNotFoundError(Exception):
-    def __init__(self, job_id: str) -> None:
-        super().__init__(f"Job {job_id} not found")
-        self.job_id = job_id
-
-
-class InvalidCsvError(Exception):
-    def __init__(self, detail: str) -> None:
-        super().__init__(detail)
-        self.detail = detail
-
-
 class JobsService(Protocol):
     async def submit_job(
         self,
@@ -63,7 +39,7 @@ class JobsService(Protocol):
         csv_bytes: bytes,
     ) -> tuple[str, JobStatus]: ...
 
-    async def get_job(self, job_id: str) -> JobStatusResponse: ...
+    async def get_job(self, job_id: str) -> JobSnapshot: ...
 
     async def render_result_csv(self, job_id: str) -> str: ...
 
@@ -124,7 +100,14 @@ async def get_job_status(
     service: JobsService = Depends(get_jobs_service),
 ) -> JobStatusResponse:
     try:
-        return await service.get_job(job_id)
+        snapshot = await service.get_job(job_id)
+        return JobStatusResponse(
+            job_id=snapshot.job_id,
+            status=snapshot.status,
+            total_rows=snapshot.total_rows,
+            succeeded_rows=snapshot.succeeded_rows,
+            failed_rows=snapshot.failed_rows,
+        )
     except JobNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

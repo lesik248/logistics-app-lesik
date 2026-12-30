@@ -5,8 +5,8 @@ from collections.abc import Sequence
 from time import perf_counter
 
 from logistics_app_lesik.forecasting.service import ForecastService
-from logistics_app_lesik.jobs.factory import JobRepository, RowResultsRepository
-from logistics_app_lesik.jobs.models import (
+from logistics_app_lesik.jobs.interfaces import JobRepository, RowResultsRepository
+from logistics_app_lesik.domain.job_models import (
     PROCESSING_FAILED_CODE,
     VALIDATION_ERROR_CODE,
     ChunkMessage,

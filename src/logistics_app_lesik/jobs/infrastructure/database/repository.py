@@ -10,17 +10,17 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from logistics_app_lesik.jobs.db_models import (
+from logistics_app_lesik.jobs.infrastructure.database.db_models import (
     JobORM,
     JobOutboxORM,
     JobRowORM,
     JobRowResultORM,
 )
-from logistics_app_lesik.jobs.exceptions import (
+from logistics_app_lesik.domain.job_exceptions import (
     IdempotencyKeyTakenError,
     JobNotFoundError,
 )
-from logistics_app_lesik.jobs.models import (
+from logistics_app_lesik.domain.job_models import (
     ChunkMessage,
     ExistingJob,
     JobSnapshot,

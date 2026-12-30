@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from asyncio import Protocol
 import csv
 import io
 from collections.abc import Sequence
 
-from logistics_app_lesik.jobs.exceptions import JobConflictError
-from logistics_app_lesik.jobs.factory import JobRepository, RowResultsRepository
-from logistics_app_lesik.jobs.models import ChunkMessage, ExistingJob, JobSnapshot, JobStatus, RawJobRow, RowOutcome
-from logistics_app_lesik.jobs.producer import JobProducer
+from logistics_app_lesik.domain.job_exceptions import JobConflictError
+from logistics_app_lesik.domain.job_models import JobSnapshot, JobStatus, RowOutcome
+from logistics_app_lesik.jobs.interfaces import JobRepository, RowResultsRepository
+from logistics_app_lesik.jobs.app.producer import JobProducer
 
 
 RESULT_COLUMNS: tuple[str, ...] = (

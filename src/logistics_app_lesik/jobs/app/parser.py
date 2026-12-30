@@ -4,8 +4,8 @@ import csv
 import io
 from collections.abc import Sequence
 
-from logistics_app_lesik.jobs.exceptions import InvalidCsvError
-from logistics_app_lesik.jobs.models import RawJobRow
+from logistics_app_lesik.domain.job_exceptions import InvalidCsvError
+from logistics_app_lesik.domain.job_models import RawJobRow
 
 CSV_COLUMNS: tuple[str, ...] = (
     "trip_id",

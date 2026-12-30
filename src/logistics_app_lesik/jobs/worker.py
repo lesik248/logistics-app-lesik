@@ -7,9 +7,9 @@ from typing import Any
 import httpx
 import redis.asyncio as redis
 
-from logistics_app_lesik.jobs.factory import ChunkConsumer, MessagePublisher
-from logistics_app_lesik.jobs.models import ChunkMessage
-from logistics_app_lesik.jobs.processor import ChunkProcessor
+from logistics_app_lesik.jobs.interfaces import ChunkConsumer, MessagePublisher
+from logistics_app_lesik.domain.job_models import ChunkMessage
+from logistics_app_lesik.jobs.app.processor import ChunkProcessor
 
 logger = logging.getLogger(__name__)
 
@@ -75,10 +75,10 @@ async def run_worker() -> None:
     """Собирает зависимости воркера и запускает бесконечное потребление."""
     from logistics_app_lesik.config import get_config
     from logistics_app_lesik.forecasting.factory import ForecastServiceFactory
-    from logistics_app_lesik.jobs.consumer import RabbitMqChunkConsumer
-    from logistics_app_lesik.jobs.db_factory import create_db_engine_and_session_factory
+    from logistics_app_lesik.jobs.infrastructure.rabbitmq.consumer import RabbitMqChunkConsumer
+    from logistics_app_lesik.jobs.infrastructure.database.db_factory import create_db_engine_and_session_factory
     from logistics_app_lesik.jobs.factory import JobsFactory
-    from logistics_app_lesik.jobs.publisher import RabbitMqPublisher
+    from logistics_app_lesik.jobs.infrastructure.rabbitmq.publisher import RabbitMqPublisher
     from logistics_app_lesik.storage.redis_cache import RedisForecastCache
 
     config = get_config()
