@@ -1,3 +1,6 @@
+
+name: logistics-app
+
 services:
   redis:
     image: redis:7-alpine
@@ -12,8 +15,47 @@ services:
       timeout: 3s
       retries: 10
 
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   external-model:
     build: .
+    restart: unless-stopped
     command:
       - uv
       - run
@@ -24,23 +66,16 @@ services:
       - 0.0.0.0
       - --port
       - "8001"
-    restart: unless-stopped
     environment:
       MOCK_MODEL_VERSION: external-v1
     ports:
       - "8001:8001"
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"
-      interval: 5s
-      timeout: 3s
-      retries: 10
 
   api:
     build: .
+    restart: unless-stopped
+    env_file:
+      - .env
     command:
       - uv
       - run
@@ -53,24 +88,47 @@ services:
       - 0.0.0.0
       - --port
       - "8000"
-    restart: unless-stopped
-    env_file: .env.docker
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      POSTGRES_DSN: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      EXTERNAL_MODEL_URL: http://external-model:8001
+    ports:
+      - "8000:8000"
     depends_on:
       redis:
         condition: service_healthy
-      external-model:
+      postgres:
         condition: service_healthy
-    ports:
-      - "8000:8000"
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
-      interval: 5s
-      timeout: 3s
-      retries: 10
+      rabbitmq:
+        condition: service_healthy
+
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    command:
+      - uv
+      - run
+      - --no-sync
+      - python
+      - -m
+      - logistics_app_lesik.jobs.worker
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      POSTGRES_DSN: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      EXTERNAL_MODEL_URL: http://external-model:8001
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 
 volumes:
   redis-data:
+  postgres-data:
+  rabbitmq-data:
