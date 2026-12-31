@@ -112,3 +112,8 @@ Configuration is loaded from environment variables. `.env.example` contains loca
 | `CACHE_TTL_SEC` | Forecast cache lifetime | `300` seconds |
 | `SESSION_TTL_SEC` | Session lifetime, refreshed on activity | `1800` seconds in `Config` |
 | `SESSION_HISTORY_LIMIT` | Maximum predictions stored per session | `10` |
+
+
+## Architecture Overview
+
+![Архитектура logistics-app-lesik](architecture.png)
