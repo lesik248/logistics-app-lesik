@@ -45,6 +45,24 @@ class Config(BaseSettings):
     external_model_version: str = "external-v1"
     external_model_timeout_sec: float = Field(default=2.0, gt=0)
 
+    postgres_dsn: str = Field(
+        default="postgresql+asyncpg://logistics:logistics@localhost:5432/logistics",
+        min_length=1,
+    )
+    rabbitmq_url: str = Field(default="amqp://guest:guest@localhost:5672/", min_length=1)
+
+    jobs_chunk_queue: str = "jobs.chunks"
+    jobs_dead_letter_queue: str = "jobs.chunks.dlq"
+    jobs_chunk_size: int = Field(default=100, gt=0)
+    jobs_max_csv_rows: int = Field(default=10_000, gt=0)
+
+    jobs_worker_prefetch: int = Field(default=10, gt=0)
+    jobs_worker_retries: int = Field(default=3, ge=0)
+    jobs_worker_retry_base_delay_sec: float = Field(default=1.0, gt=0)
+
+    outbox_poll_interval_sec: float = Field(default=5.0, gt=0)
+    outbox_batch_size: int = Field(default=100, gt=0)
+
     @model_validator(mode="after")
     def validate_provider_settings(self) -> "Config":
         if self.primary_provider is ProviderType.EXTERNAL and not self.external_model_url:
