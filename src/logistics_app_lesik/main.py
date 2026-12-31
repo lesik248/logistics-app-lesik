@@ -12,7 +12,7 @@ from logistics_app_lesik.api.routers.jobs import router as v1_jobs
 from logistics_app_lesik.api.routers.sessions import router as v1_sessions
 from logistics_app_lesik.config import Config, get_config
 from logistics_app_lesik.facades.session_forecast import SessionFacade
-from logistics_app_lesik.jobs.infrastructure.database.db_factory import create_db_engine_and_session_factory
+from logistics_app_lesik.jobs.infrastructure.database.factory import create_db_engine_and_session_factory
 from logistics_app_lesik.jobs.factory import JobsFactory
 from logistics_app_lesik.jobs.infrastructure.rabbitmq.publisher import RabbitMqPublisher
 from logistics_app_lesik.storage.redis_cache import RedisForecastCache

@@ -76,7 +76,7 @@ async def run_worker() -> None:
     from logistics_app_lesik.config import get_config
     from logistics_app_lesik.forecasting.factory import ForecastServiceFactory
     from logistics_app_lesik.jobs.infrastructure.rabbitmq.consumer import RabbitMqChunkConsumer
-    from logistics_app_lesik.jobs.infrastructure.database.db_factory import create_db_engine_and_session_factory
+    from logistics_app_lesik.jobs.infrastructure.database.factory import create_db_engine_and_session_factory
     from logistics_app_lesik.jobs.factory import JobsFactory
     from logistics_app_lesik.jobs.infrastructure.rabbitmq.publisher import RabbitMqPublisher
     from logistics_app_lesik.storage.redis_cache import RedisForecastCache

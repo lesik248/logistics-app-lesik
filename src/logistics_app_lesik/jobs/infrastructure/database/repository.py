@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from logistics_app_lesik.jobs.infrastructure.database.db_models import (
+from logistics_app_lesik.jobs.infrastructure.database.models import (
     JobORM,
     JobOutboxORM,
     JobRowORM,

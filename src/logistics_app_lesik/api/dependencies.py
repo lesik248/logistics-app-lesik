@@ -7,4 +7,4 @@ def get_session_facade(request: Request) -> SessionFacade:
     return request.app.state.session_facade
 
 def get_jobs_service(request: Request) -> JobsFacade:
-    return request.app.state.jobs_Facade
+    return request.app.state.jobs_facade

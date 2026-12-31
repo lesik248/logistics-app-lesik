@@ -6,6 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 COPY pyproject.toml uv.lock README.md ./
+COPY alembic.ini ./
+COPY migrations ./migrations
 COPY src ./src
 COPY services ./services
 
